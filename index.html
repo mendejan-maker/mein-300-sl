@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Mercedes-Benz 300 SL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root { --grund: #dedcd8; --flaeche: #f3f1ed; --flaeche2: #e8e5e0; --linie: #c8c4bc; --rand: #7d7a74; --tinte: #16181a; --leise: #575b5f; --akzent: #ff5a00; --akzenttext: #a83a00; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --grund: #222426; --flaeche: #1a1c1e; --flaeche2: #292c2e; --linie: #3c4043; --rand: #7f8488; --tinte: #f0eeea; --leise: #a9adb0; --akzenttext: #ff9257; color-scheme: dark; } }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; font: 400 16px/1.5 Barlow, "Helvetica Neue", Arial, sans-serif; color: var(--tinte); background: var(--grund); }
+main { width: min(340px, 100%); } h1 { font: 600 26px/1.2 "Barlow Semi Condensed", Barlow, Arial, sans-serif; margin: 0 0 6px; } p { margin: 0; }
+.leise, #stand { color: var(--leise); } form { margin-top: 24px; } label { display: block; font-weight: 500; }
+.feld { display: flex; margin: 6px 0 4px; border: 1px solid var(--rand); border-radius: 8px; background: var(--flaeche); } .feld:focus-within { outline: 2px solid var(--akzent); outline-offset: 2px; }
+input, button { font: inherit; color: inherit; } .feld input { flex: 1; min-width: 0; height: 48px; padding: 0 0 0 14px; border: 0; background: none; outline: 0; } .feld button { min-width: 88px; border: 0; background: none; color: var(--leise); cursor: pointer; border-radius: 8px; } .feld button:hover { color: var(--tinte); }
+.merken { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; cursor: pointer; } .merken input { width: 20px; height: 20px; margin: 0; accent-color: var(--akzent); }
+.haupt { width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: 8px; background: var(--akzent); color: #16181a; font-weight: 500; cursor: pointer; } @media (hover: hover) { .haupt:hover { background: #ff7426; } } .haupt:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; } #stand { margin-top: 14px; min-height: 48px; } #stand.fehler { color: var(--akzenttext); } .weg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mercedes-Benz 300 SL</h1>
+  <p class="leise">Diese Seite ist mit einem Passwort geschützt.</p>
+  <form id="tor" hidden>
+    <input class="weg" type="text" name="username" autocomplete="username" value="300 SL" tabindex="-1" aria-hidden="true" readonly>
+    <label for="passwort">Passwort</label>
+    <div class="feld"><input id="passwort" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" id="zeigen" aria-pressed="false">Anzeigen</button></div>
+    <label class="merken"><input type="checkbox" id="merken" checked>Auf diesem Gerät merken</label>
+    <button class="haupt" id="auf">Öffnen</button>
+  </form>
+  <p id="stand" role="status">Einen Moment bitte.</p>
+</main>
+<script src="tresor.js"></script>
+<script>
+(async () => {
+  const T = window.Tresor, $ = id => document.getElementById(id), stand = (s, fehler) => { $('stand').textContent = s; $('stand').classList.toggle('fehler', !!fehler); }, lager = window.sessionStorage;
+  if (!window.isSecureContext || !navigator.serviceWorker || !window.crypto?.subtle || !window.indexedDB || !window.DecompressionStream) return stand('Dieser Browser kann die Seite nicht öffnen. Es klappt mit einer aktuellen Fassung von Safari, Chrome, Brave, Edge oder Firefox, ausserhalb eines privaten Fensters.', true);
+  const wurzel = new URL('./', location.href).href, sage = async was => { const w = (await navigator.serviceWorker.ready).active, k = new MessageChannel(); return Promise.race([new Promise(f => { k.port1.onmessage = e => f(e.data); w.postMessage(was, [k.port2]); }), new Promise(f => setTimeout(f, 3000))]); };
+  const formular = (s, fehler) => { $('tor').hidden = false; $('auf').disabled = false; stand(s || '', fehler); if (matchMedia('(pointer: fine)').matches) $('passwort').focus(); };
+  // Ohne Merken gilt der Schluessel nur in diesem Fenster: «offen» ist die Zeit, zu der die App zuletzt verlassen wurde. Beim Neuladen sind das Sekunden, bei einem spaeter wiederhergestellten Fenster nicht.
+  // Der Schluessel ist gemerkt: dem Service Worker Bescheid geben und neu laden, dann liefert er die App. Hoechstens dreimal, sonst waere es eine Endlosschleife (die App setzt den Zaehler zurueck).
+  const weiter = async () => { const n = +lager.versuch || 0; if (n >= 3) { lager.removeItem('versuch'); return formular('Die Seite liess sich nicht öffnen. Bitte nochmals versuchen.', true); } lager.versuch = n + 1; if (await sage('frei') === 'blind') { $('tor').hidden = true; return stand('Dieser Browser ist zu alt für die geschützte Seite. Es braucht Safari 18 (auf dem iPhone iOS 18) oder eine aktuelle Fassung von Chrome, Brave, Edge oder Firefox.', true); } location.replace(wurzel); };
+  $('zeigen').onclick = () => { const an = $('passwort').type === 'password'; $('passwort').type = an ? 'text' : 'password'; $('zeigen').textContent = an ? 'Verbergen' : 'Anzeigen'; $('zeigen').setAttribute('aria-pressed', an); };
+  $('tor').onsubmit = async e => {
+    e.preventDefault(); if ($('auf').disabled) return; $('auf').disabled = true; stand('Das Passwort wird geprüft.'); await new Promise(f => setTimeout(f, 30));
+    let j; try { const r = await fetch('tresor.json', { cache: 'no-cache' }); if (!r.ok) throw 0; j = await r.json(); } catch { return formular('Keine Verbindung. Bitte nochmals versuchen.', true); }
+    let geheim; try { geheim = await T.oeffne(await T.lies(j.schloss), $('passwort').value); } catch (x) { formular(x.message === 'falsch' ? 'Das Passwort stimmt nicht.' : 'Das Passwort liess sich nicht prüfen. Bitte die Seite neu laden.', true); $('passwort').select(); return; }
+    stand('Das Passwort stimmt. Die Seite wird geöffnet.');
+    try { await T.merke(geheim, $('merken').checked); lager.offen = Date.now(); } catch { return formular('Der Browser lässt hier nichts speichern, das braucht es zum Öffnen. In einem normalen Fenster klappt es.', true); }
+    lager.removeItem('versuch'); weiter().catch(() => formular('Die Seite liess sich nicht öffnen. Bitte nochmals versuchen.', true));
+  };
+  try { await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); } catch { return stand('Das hat nicht geklappt. Bitte die Seite neu laden. Hilft das nicht: In einem normalen Fenster, nicht im privaten, klappt es.', true); }
+  try { const m = await T.gemerkt(); if (m && (m.dauer || Date.now() - lager.offen < 30000)) { if (await fetch('tresor.json', { cache: 'no-cache' }).then(r => r.ok, () => false)) return await weiter(); return formular('Keine Verbindung. Bitte nochmals versuchen.', true); } if (m) await sage('neues Fenster'); } catch { /* dann eben mit Passwort */ }
+  formular();
+})().catch(() => { const e = document.getElementById('stand'); e.textContent = 'Der Browser lässt hier nichts speichern, das braucht es zum Öffnen. In einem normalen Fenster klappt es.'; e.classList.add('fehler'); });
+</script>
+</body>
+</html>
